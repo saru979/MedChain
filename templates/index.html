@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedChain | Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header><h1>MedChain</h1><p>Medicine Tracking and Verification System</p></header>
+<nav><a href="#dashboard">Home</a><a href="#transaction">Transactions</a><a href="#verify">Verify Medicine</a><a href="#blockchain">Blockchain</a><a href="#network">Network</a></nav>
+<main id="dashboard"><h2>Welcome to MedChain</h2><p>Track medicine batches from manufacturer to pharmacy and verify their details.</p>
+{% if message %}<div class="notice" role="status">{{ message }}</div>{% endif %}
+<div class="stats"><article><span>Total Blocks</span><strong>{{ blocks }}</strong></article><article><span>Pending Transactions</span><strong>{{ pending }}</strong></article><article><span>Blockchain Status</span><strong class="{{ 'good' if valid else 'bad' }}">{{ 'Valid' if valid else 'Invalid' }}</strong></article></div>
+<section id="transaction"><h2>Medicine Transaction</h2><form method="post" action="/transactions/new"><div class="fields">
+<label class="full">Transaction Type<select name="type"><option>REGISTER</option><option>TRANSFER</option><option>RECALL</option></select></label>
+<label>Sender<select name="sender">{% for n in roles %}<option>{{ n }}</option>{% endfor %}</select></label>
+<label>Recipient<select name="recipient">{% for n in roles %}<option>{{ n }}</option>{% endfor %}</select></label>
+<label>Batch ID<input name="batch_id" required value="MED-1001"></label>
+<label>Medicine Name<input name="medicine" value="Paracetamol"></label>
+
+<label>Manufacturing Date<input type="date" name="manufactured" value="2026-11-25"></label>
+<label>Expiry Date<input type="date" name="expiry" value="2028-12-31"></label>
+<label>Quantity<input type="number" name="quantity" value="500" min="1"></label></div><p class="hint">Registration and recall: choose the same manufacturer as sender and recipient. Transfers move the entire batch.</p><button>Submit Transaction</button><button class="mine" type="submit" formaction="/mine" formnovalidate>Mine Block</button></form></section>
+<section id="verify"><h2>Verify Medicine</h2><form method="get" action="/#verify" class="inline"><input name="batch" placeholder="Enter batch ID" value="{{ batch }}"><button>Verify</button></form>{% if status %}<h3 class="{{ 'good' if status.startswith('Registered batch') else 'bad' }}">{{ status }}</h3><pre>{{ details }}</pre>{% endif %}</section>
+<section id="network"><h2>Network Synchronization</h2><form method="post" action="/nodes/register" class="inline"><input name="port" type="number" min="5001" max="5009" placeholder="Peer port" required><button>Register local peer</button></form><form method="post" action="/nodes/resolve"><button class="secondary">Synchronize longest valid chain</button></form><p>Peers: {{ nodes or 'No peers registered' }}</p></section>
+<section id="pending"><h2>Pending Transactions</h2><p>{{ pending }} pending transaction(s).</p><a href="/transactions/get">View pending records (JSON)</a></section>
+<section id="blockchain"><h2>Blockchain Records</h2><div class="table-wrap"><table><thead><tr><th>Block No.</th><th>Transactions</th><th>Nonce</th><th>Previous Hash</th></tr></thead><tbody id="records"></tbody></table></div><p id="records-error" role="status"></p><a href="/chain">View full blockchain (JSON)</a></section>
+<footer>MedChain | Blockchain Final Project 2026 · MedChain Dashboard · Local node {{ port }}</footer>
+</main><script>
+fetch('/chain').then(r => {if (!r.ok) throw Error(); return r.json();}).then(data => {
+  const body = document.getElementById('records');
+  for (const block of data.chain) {
+    const row = body.insertRow();
+    for (const value of [block.block_number, block.transactions.length, block.nonce, block.previous_hash]) row.insertCell().textContent = value;
+  }
+}).catch(() => {document.getElementById('records-error').textContent = 'Unable to load blockchain records.';});
+</script></body></html>
